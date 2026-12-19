@@ -4,7 +4,8 @@
 Reads the context size from the transcript (usage of the last main-chain answer) and, from the
 warning threshold on, tells Claude to offer a handoff; from the alert threshold on, to write it
 before new substantial work. Thresholds and texts come from ../guard.json (shared with the Pi
-extension); HANDOFF_WARN_TOKENS / HANDOFF_ALERT_TOKENS override the thresholds. No model call,
+extension); HANDOFF_WARN_TOKENS / HANDOFF_ALERT_TOKENS override the thresholds, a configured
+auto-compact window lowers them proportionally (see context_window). No model call,
 no network, no conversation text leaves the machine; any error prints nothing so the prompt
 always goes through. Standard library only.
 """
@@ -75,8 +76,54 @@ def context_tokens(transcript, tail=TAIL_BYTES):
     return tokens
 
 
-def level_of(tokens, config):
-    return 2 if tokens >= config["alertTokens"] else 1 if tokens >= config["warnTokens"] else 0
+def positive_int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    return value if isinstance(value, int) and value > 0 else None
+
+
+def read_json(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def context_window(cwd=None, env=os.environ, home=Path.home()):
+    """Tokens at which Claude Code compacts, or None if unknown.
+
+    Hooks are not told the model's window, so this uses what the user configured, first match:
+    HANDOFF_CONTEXT_WINDOW, CLAUDE_CODE_AUTO_COMPACT_WINDOW, then "autoCompactWindow" in the
+    project's .claude/settings.local.json, .claude/settings.json, then ~/.claude/settings.json.
+    """
+    for name in ("HANDOFF_CONTEXT_WINDOW", "CLAUDE_CODE_AUTO_COMPACT_WINDOW"):
+        value = positive_int(env.get(name, ""))
+        if value:
+            return value
+    config_dir = Path(env.get("CLAUDE_CONFIG_DIR") or Path(home) / ".claude")
+    files = [config_dir / "settings.json"]
+    if isinstance(cwd, str) and cwd:
+        files = [Path(cwd) / ".claude" / "settings.local.json", Path(cwd) / ".claude" / "settings.json"] + files
+    for path in files:
+        value = positive_int(read_json(path).get("autoCompactWindow"))
+        if value:
+            return value
+    return None
+
+
+def thresholds(config, window=None):
+    """Absolute limits, lowered for a window too small to ever reach them (same rule as Pi)."""
+    if not window:
+        return config["warnTokens"], config["alertTokens"]
+    return (min(config["warnTokens"], round(window * config["warnShareOfWindow"])),
+            min(config["alertTokens"], round(window * config["alertShareOfWindow"])))
+
+
+def level_of(tokens, warn, alert):
+    return 2 if tokens >= alert else 1 if tokens >= warn else 0
 
 
 def state_path(session, transcript, state_dir):
@@ -112,15 +159,16 @@ def decide(data, state_dir=STATE_DIR, config=None):
     if tokens is None:
         return None
     config = config or load_config()
-    level = level_of(tokens, config)
+    warn, alert = thresholds(config, context_window(data.get("cwd")))
+    level = level_of(tokens, warn, alert)
     path = state_path(session, transcript, state_dir)
     previous = load_level(path)
     if level != previous:
         save_level(path, level)  # also resets after /compact or /clear
     if level == 0 or (level == 1 and previous >= 1):
         return None  # the warning is given once; the alert on every prompt
-    values = {"tokens": round(tokens / 1000), "warn": config["warnTokens"] // 1000,
-              "alert": config["alertTokens"] // 1000, "transcript": transcript}
+    values = {"tokens": round(tokens / 1000), "warn": warn // 1000,
+              "alert": alert // 1000, "transcript": transcript}
     text, notice = (config["alertText"], config["alertNotice"]) if level == 2 else \
         (config["warnText"], config["warnNotice"])
     result = {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",

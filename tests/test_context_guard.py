@@ -111,6 +111,38 @@ class ContextGuardTests(unittest.TestCase):
         result = guard.decide(data, state_dir=self.dir / "state", config=config)
         self.assertIn("warning threshold 50k", result["hookSpecificOutput"]["additionalContext"])
 
+    def test_window_comes_from_env_then_project_then_user_settings(self):
+        home, project = self.dir / "home", self.dir / "project"
+        (home / ".claude").mkdir(parents=True)
+        (project / ".claude").mkdir(parents=True)
+        self.assertIsNone(guard.context_window(str(project), env={}, home=home))
+        (home / ".claude" / "settings.json").write_text('{"autoCompactWindow": 300000}')
+        self.assertEqual(guard.context_window(str(project), env={}, home=home), 300_000)
+        (project / ".claude" / "settings.json").write_text('{"autoCompactWindow": "64000"}')
+        self.assertEqual(guard.context_window(str(project), env={}, home=home), 64_000)
+        env = {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "128000"}
+        self.assertEqual(guard.context_window(str(project), env=env, home=home), 128_000)
+        env["HANDOFF_CONTEXT_WINDOW"] = "1000000"
+        self.assertEqual(guard.context_window(str(project), env=env, home=home), 1_000_000)
+        (project / ".claude" / "settings.local.json").write_text("{ broken")
+        self.assertEqual(guard.context_window(str(project), env={}, home=home), 64_000)
+
+    def test_small_window_lowers_thresholds_large_window_keeps_them(self):
+        config = guard.load_config(env={})
+        self.assertEqual(guard.thresholds(config, 64_000), (32_000, 40_000))
+        self.assertEqual(guard.thresholds(config, 200_000), (100_000, 125_000))
+        self.assertEqual(guard.thresholds(config, 1_000_000), (200_000, 250_000))
+        self.assertEqual(guard.thresholds(config, None), (200_000, 250_000))
+
+    def test_configured_window_triggers_the_alert_earlier(self):
+        self.add(answer(45_000))
+        project = self.dir / "p"
+        (project / ".claude").mkdir(parents=True)
+        (project / ".claude" / "settings.json").write_text('{"autoCompactWindow": 64000}')
+        data = {"session_id": "w", "transcript_path": str(self.transcript), "cwd": str(project)}
+        result = guard.decide(data, state_dir=self.dir / "state", config=guard.load_config(env={}))
+        self.assertIn("above the 40k limit", result["hookSpecificOutput"]["additionalContext"])
+
     def test_plugin_hook_points_to_this_script(self):
         hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())
         command = hooks["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]

@@ -103,7 +103,7 @@ class ContextGuardTests(unittest.TestCase):
         self.assertIn("word for word", self.prompt()["hookSpecificOutput"]["additionalContext"])
 
     def test_environment_overrides_the_limit_and_ignores_junk(self):
-        self.assertEqual(guard.load_config(env={"HANDOFF_ALERT_TOKENS": "abc"})["alertTokens"], 250_000)
+        self.assertNotIn("fixedTokens", guard.load_config(env={"HANDOFF_ALERT_TOKENS": "abc"}))
         config = guard.load_config(env={"HANDOFF_ALERT_TOKENS": "50000"})
         self.add(answer(60_000))
         data = {"session_id": "e", "transcript_path": str(self.transcript)}
@@ -126,12 +126,21 @@ class ContextGuardTests(unittest.TestCase):
         (project / ".claude" / "settings.local.json").write_text("{ broken")
         self.assertEqual(guard.context_window(str(project), env={}, home=home), 64_000)
 
-    def test_small_window_lowers_the_limit_large_window_keeps_it(self):
+    def test_limit_is_a_share_of_any_window_without_cap(self):
         config = guard.load_config(env={})
         self.assertEqual(guard.limit(config, 64_000), 40_000)
         self.assertEqual(guard.limit(config, 200_000), 125_000)
-        self.assertEqual(guard.limit(config, 1_000_000), 250_000)
-        self.assertEqual(guard.limit(config, None), 250_000)
+        self.assertEqual(guard.limit(config, 1_000_000), 625_000)
+        self.assertEqual(guard.limit(config, None), 250_000)  # Claude Code's default 400k window
+        fixed = guard.load_config(env={"HANDOFF_ALERT_TOKENS": "300000"})
+        self.assertEqual((guard.limit(fixed, 1_000_000), guard.limit(fixed, 200_000)), (300_000, 125_000))
+
+    def test_configured_1m_window_is_not_stopped_at_250k(self):
+        home = self.dir / "home"
+        (home / ".claude").mkdir(parents=True)
+        (home / ".claude" / "settings.json").write_text('{"autoCompactWindow": 1000000}')
+        window = guard.context_window(str(self.dir / "q"), env={}, home=home)
+        self.assertEqual(guard.limit(guard.load_config(env={}), window), 625_000)
 
     def test_configured_window_triggers_the_alert_earlier(self):
         self.add(answer(45_000))

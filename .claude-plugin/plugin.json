@@ -1,7 +1,7 @@
 {
   "name": "context-handoff",
-  "version": "1.1.0",
-  "description": "Context guard + handoff skill: from 62.5 % of the context window (max 250k tokens) Claude writes a loss-free continuation prompt for a fresh chat and copies it to the clipboard.",
+  "version": "1.2.0",
+  "description": "Context guard + handoff skill: from 62.5 % of the context window Claude writes a loss-free continuation prompt for a fresh chat and copies it to the clipboard.",
   "author": {
     "name": "Felix Zimmermann",
     "url": "https://github.com/zimfelix"

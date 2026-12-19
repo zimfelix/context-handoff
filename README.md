@@ -8,14 +8,14 @@ Long chats make coding agents worse. **context-handoff** notices when a chat get
 
 Works with **Claude Code** (plugin) and **Pi** (package). No model calls, no network, nothing leaves your machine.
 
-<img src="docs/images/how-it-works.svg" alt="Context bar: below 62.5 % of the context window (max 250k tokens) nothing happens, from there the agent writes the handoff first. Flow: you send a prompt, the context guard reads the token count, the agent gets a hidden instruction, the handoff skill writes the prompt, it is copied to the clipboard, you continue in a fresh chat.">
+<img src="docs/images/how-it-works.svg" alt="Context bar: below 62.5 % of the context window nothing happens, from there the agent writes the handoff first. Flow: you send a prompt, the context guard reads the token count, the agent gets a hidden instruction, the handoff skill writes the prompt, it is copied to the clipboard, you continue in a fresh chat.">
 
 | Context | What happens |
 |---|---|
 | below 62.5 % of the context window* | Nothing. |
-| 🔴 from 62.5 % (max 250k tokens) | The agent starts no new big work. It writes the handoff **first**, with your prompt word for word as the next step. Quick questions are still answered, and if you say "continue here", it does. |
+| 🔴 from 62.5 % of the window | The agent starts no new big work. It writes the handoff **first**, with your prompt word for word as the next step. Quick questions are still answered, and if you say "continue here", it does. |
 
-\* With Claude Code's default 400k window that is 250k tokens. Larger windows stay at 250k, smaller ones trigger earlier, see [When does it trigger?](#when-does-it-trigger)
+\* With Claude Code's default 400k auto-compact window that is 250k tokens; a 1M window gives 625k, a 200k window 125k, see [When does it trigger?](#when-does-it-trigger)
 
 ## What a handoff looks like
 
@@ -51,7 +51,7 @@ Want the handoff skill without the automatic guard? Copy or link `skills/handoff
 | | Claude Code | Pi |
 |---|---|---|
 | Guard | Hook before every prompt (`hooks/context_guard.py`) | Extension before every prompt (`extensions/context-guard.ts`) |
-| Context window | **Not told to hooks.** Taken from your auto-compact setting, otherwise 250k (see below). | **Reported by Pi for every model**, so the limits adapt automatically. |
+| Context window | **Not told to hooks.** Taken from your auto-compact setting, otherwise Claude Code's default 400k (see below). | **Reported by Pi for every model**, so the limits adapt automatically. |
 | Token count | Read from the transcript after the last answer | Pi's own context estimate |
 | Visible notice | One line when the limit is crossed | A Pi notification when the limit is crossed |
 | Continue | `/clear`, paste. The `/clear` in the input line is Claude Code's own guess at your next step, not guaranteed. | `/new`, paste |
@@ -65,7 +65,7 @@ Want the handoff skill without the automatic guard? Copy or link `skills/handoff
 
 The guard counts the tokens in the context after the agent's last answer (input + cache + output, the same number the agent pays for on the next turn). It never reads the conversation text.
 
-**The limit follows the context window.** By default it is **62.5 %** of the window, capped at **250k**: long chats degrade before the window is full, so a 1M model does not wait until 625k. There is no earlier offer stage: below the limit the guard stays silent.
+**The limit follows the context window.** It is **62.5 %** of the window, with no fixed cap, so models with large windows can use them: long chats degrade before the window is full, so the handoff comes well before it is. There is no earlier offer stage: below the limit the guard stays silent.
 
 | Window | Handoff first from |
 |---|---|
@@ -74,16 +74,16 @@ The guard counts the tokens in the context after the agent's last answer (input 
 | 200k | 125k |
 | 272k | 170k |
 | 400k (Claude Code's default auto-compact window) | 250k |
-| 1M | 250k |
+| 1M (auto-compact window set to 1M) | 625k |
 
 How the window is found:
 
 | Agent | Source |
 |---|---|
 | **Pi** | Pi reports the model's window to extensions: automatic for every model. |
-| **Claude Code** | Hooks are not told the window. The guard uses the auto-compact window you configured: `HANDOFF_CONTEXT_WINDOW`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, or `"autoCompactWindow"` in the project's or your `~/.claude/settings.json`. Nothing set → 250k, which fits the default 400k window. **On a model with a smaller window, set one of them**, e.g. `"autoCompactWindow": 200000`. |
+| **Claude Code** | Hooks are not told the window. The guard uses the auto-compact window you configured: `HANDOFF_CONTEXT_WINDOW`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, or `"autoCompactWindow"` in the project's or your `~/.claude/settings.json`. Nothing set → Claude Code's default 400k auto-compact window, so 250k. **Using a different window, set one of them**: e.g. `"autoCompactWindow": 1000000` to work up to 625k on a 1M model, `200000` on a 200k model. |
 
-Fixed limit instead: `HANDOFF_ALERT_TOKENS` (token count) replaces 250k; the window rule still lowers it for small windows. Set environment variables in your shell profile or, for Claude Code, under `"env"` in `~/.claude/settings.json`. All defaults live in `guard.json`.
+Fixed limit instead: `HANDOFF_ALERT_TOKENS` (token count) replaces the share; it never exceeds 62.5 % of a smaller window. Set environment variables in your shell profile or, for Claude Code, under `"env"` in `~/.claude/settings.json`. All defaults live in `guard.json`.
 
 ## How it works
 
@@ -92,7 +92,7 @@ your prompt
   → guard  (Claude Code: hooks/context_guard.py, UserPromptSubmit hook
             Pi: extensions/context-guard.ts, before_agent_start)
       reads the token count of the last answer, nothing else
-      below 62.5 % of the window (max 250k) → silent
+      below 62.5 % of the window → silent
       above → handoff first, every prompt
   → hidden instruction to the agent, with the path of this chat's transcript
   → skills/handoff/SKILL.md writes the prompt, copies it (pbcopy / wl-copy / xclip / clip)

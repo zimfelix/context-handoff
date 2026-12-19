@@ -9,8 +9,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
  */
 
 export interface GuardConfig {
-  alertTokens: number;
   alertShareOfWindow: number;
+  defaultWindow: number;
+  fixedTokens?: number;
   alertText: string;
   alertNotice: string;
 }
@@ -18,14 +19,15 @@ export interface GuardConfig {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): GuardConfig {
   const config = JSON.parse(readFileSync(new URL("../guard.json", import.meta.url), "utf8")) as GuardConfig;
   const value = env.HANDOFF_ALERT_TOKENS ?? "";
-  if (/^\d+$/.test(value) && Number(value) > 0) config.alertTokens = Number(value);
+  if (/^\d+$/.test(value) && Number(value) > 0) config.fixedTokens = Number(value);
   return config;
 }
 
-/** Absolute limit, lowered for models whose context window is too small to ever reach it. */
+/** Share of the model's context window, no absolute cap; a fixed limit never exceeds it. */
 export function limit(config: GuardConfig, contextWindow?: number): number {
-  const window = contextWindow && contextWindow > 0 ? contextWindow : Infinity;
-  return Math.min(config.alertTokens, Math.round(window * config.alertShareOfWindow));
+  const window = contextWindow && contextWindow > 0 ? contextWindow : config.defaultWindow;
+  const share = Math.round(window * config.alertShareOfWindow);
+  return config.fixedTokens ? Math.min(config.fixedTokens, share) : share;
 }
 
 function fill(template: string, values: Record<string, string | number>): string {

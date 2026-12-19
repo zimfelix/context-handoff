@@ -2,9 +2,10 @@
 """Claude Code UserPromptSubmit hook: hand off before a long chat degrades.
 
 Reads the context size from the transcript (usage of the last main-chain answer) and, from the
-limit on, tells Claude to write a handoff before new substantial work. Limit and texts come from
-../guard.json (shared with the Pi extension); HANDOFF_ALERT_TOKENS overrides the limit, a
-configured auto-compact window lowers it proportionally (see context_window). No model call,
+limit on, tells Claude to write a handoff before new substantial work. The limit is a share of
+the context window (../guard.json, shared with the Pi extension): the configured auto-compact
+window (see context_window), else Claude Code's default 400k. HANDOFF_ALERT_TOKENS sets a fixed
+limit. No model call,
 no network, no conversation text leaves the machine; any error prints nothing so the prompt
 always goes through. Standard library only.
 """
@@ -24,7 +25,7 @@ def load_config(path=CONFIG_PATH, env=os.environ):
     config = json.loads(Path(path).read_text(encoding="utf-8"))
     value = env.get("HANDOFF_ALERT_TOKENS", "")
     if value.isdigit() and int(value) > 0:
-        config["alertTokens"] = int(value)
+        config["fixedTokens"] = int(value)
     return config
 
 
@@ -113,10 +114,10 @@ def context_window(cwd=None, env=os.environ, home=Path.home()):
 
 
 def limit(config, window=None):
-    """Absolute limit, lowered for a window too small to ever reach it (same rule as Pi)."""
-    if not window:
-        return config["alertTokens"]
-    return min(config["alertTokens"], round(window * config["alertShareOfWindow"]))
+    """Share of the window, no absolute cap (same rule as Pi); a fixed limit never exceeds it."""
+    share = round((window or config["defaultWindow"]) * config["alertShareOfWindow"])
+    fixed = config.get("fixedTokens")
+    return min(fixed, share) if fixed else share
 
 
 def state_path(session, transcript, state_dir):

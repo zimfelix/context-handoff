@@ -8,8 +8,8 @@ Source/scope: author's request 2026-12-19: own public repo for guard + handoff s
 - A3: Limit and texts in `guard.json` only; `HANDOFF_ALERT_TOKENS` overrides; junk values ignored.
 - A4: Installs as Claude Code plugin from its own marketplace and as Pi package; both load the `handoff` skill, Claude also the hook.
 - A5: Skill asks for the open request word for word, a done-when check per next step, clipboard fallbacks, `/clear` and `/new`.
-- A7: The limit follows the window: min(250k, 62.5 % of it). Pi from the reported window; Claude Code from HANDOFF_CONTEXT_WINDOW, CLAUDE_CODE_AUTO_COMPACT_WINDOW or autoCompactWindow (project local, project, user settings), else 250k. Broken settings files are skipped.
-- A6: Live: in a real long chat Claude Code and Pi write the handoff from 250k and say nothing before.
+- A7: The limit is 62.5 % of the window, no fixed cap (author's decision 2026-12-19: 1M models must be usable). Pi from the reported window; Claude Code from HANDOFF_CONTEXT_WINDOW, CLAUDE_CODE_AUTO_COMPACT_WINDOW or autoCompactWindow (project local, project, user settings), else the default 400k (→ 250k). Broken settings files are skipped.
+- A6: Live: in a real long chat Claude Code and Pi write the handoff from 62.5 % of the window and say nothing before.
 
 ## Check and work plan
 Published 2026-12-19 (MIT). Author's setup switched the same day: Claude hook and `~/.claude/skills/handoff` point here, Pi uses the package (`pi install ~/Code/context-handoff`); guard removed from agent-cockpit, skill from v6. Remaining: A6 live in Pi and with this repo's hook in Claude Code.

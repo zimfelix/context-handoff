@@ -66,17 +66,19 @@ test("unknown usage after a compaction and a new session both reset the notice",
   assert.equal(guard.notices.length, 3);
 });
 
-test("small context windows lower the limit, large ones keep it", () => {
+test("the limit is a share of any window, without cap", () => {
   const config = loadConfig({});
   assert.equal(limit(config, 200_000), 125_000);
-  assert.equal(limit(config, 1_000_000), 250_000);
+  assert.equal(limit(config, 1_000_000), 625_000);
   assert.equal(limit(config, undefined), 250_000);
+  assert.equal(setup().prompt(400_000, 1_000_000), undefined); // a 1M model is not stopped at 250k
+  assert.match(setup().prompt(630_000, 1_000_000)!.message.content, /above the 625k limit/);
   assert.match(setup().prompt(130_000, 200_000)!.message.content, /above the 125k limit/);
 });
 
 test("environment overrides the limit and ignores junk", () => {
-  assert.equal(loadConfig({ HANDOFF_ALERT_TOKENS: "50000" }).alertTokens, 50_000);
-  assert.equal(loadConfig({ HANDOFF_ALERT_TOKENS: "-1" }).alertTokens, 250_000);
+  assert.equal(limit(loadConfig({ HANDOFF_ALERT_TOKENS: "300000" }), 1_000_000), 300_000);
+  assert.equal(loadConfig({ HANDOFF_ALERT_TOKENS: "-1" }).fixedTokens, undefined);
 });
 
 test("a failing context never blocks the prompt", () => {

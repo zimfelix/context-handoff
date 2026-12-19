@@ -8,7 +8,7 @@ Long chats make coding agents worse. **context-handoff** notices when a chat get
 
 Works with **Claude Code** (plugin) and **Pi** (package). No model calls, no network, nothing leaves your machine.
 
-<img src="docs/images/how-it-works.svg" alt="Context bar: below 200k nothing happens, from 200k the agent offers a handoff, from 250k it writes the handoff first. Flow: you send a prompt, the context guard reads the token count, the agent gets a hidden instruction, the handoff skill writes the prompt, it is copied to the clipboard, you continue in a fresh chat.">
+<img src="docs/images/how-it-works.svg" alt="Context bar: below 50 % of the context window nothing happens, from 50 % (max 200k tokens) the agent offers a handoff, from 62.5 % (max 250k) it writes the handoff first. Flow: you send a prompt, the context guard reads the token count, the agent gets a hidden instruction, the handoff skill writes the prompt, it is copied to the clipboard, you continue in a fresh chat.">
 
 | Context | What happens |
 |---|---|

@@ -7,11 +7,13 @@
   <rect x="40" y="60" width="400" height="34" rx="6" fill="#eef1f4"/>
   <rect x="440" y="60" width="100" height="34" fill="#fde7c8"/>
   <path d="M540 60 h294 a6 6 0 0 1 6 6 v22 a6 6 0 0 1 -6 6 h-294 z" fill="#f9d0cc"/>
-  <text x="240" y="82" font-size="13" fill="#57606a" text-anchor="middle">below 200k: nothing happens</text>
+  <text x="240" y="82" font-size="13" fill="#57606a" text-anchor="middle">below 50 % of the window: nothing happens</text>
   <text x="490" y="82" font-size="13" fill="#9a5b00" text-anchor="middle" font-weight="600">offer</text>
   <text x="690" y="82" font-size="13" fill="#b42318" text-anchor="middle" font-weight="600">handoff first</text>
-  <text x="440" y="114" font-size="12" fill="#57606a" text-anchor="middle">200k</text>
-  <text x="540" y="114" font-size="12" fill="#57606a" text-anchor="middle">250k</text>
+  <text x="440" y="114" font-size="12" fill="#57606a" text-anchor="middle">50 %</text>
+  <text x="440" y="129" font-size="11" fill="#8c959f" text-anchor="middle">max 200k</text>
+  <text x="540" y="114" font-size="12" fill="#57606a" text-anchor="middle">62.5 %</text>
+  <text x="540" y="129" font-size="11" fill="#8c959f" text-anchor="middle">max 250k</text>
   <line x1="440" y1="56" x2="440" y2="100" stroke="#9a5b00" stroke-width="1.5"/>
   <line x1="540" y1="56" x2="540" y2="100" stroke="#b42318" stroke-width="1.5"/>
 
@@ -58,6 +60,6 @@
     <text x="275" y="292" text-anchor="middle" fill="#57606a">/clear (Claude) · /new (Pi), paste</text>
   </g>
 
-  <text x="40" y="350" font-size="12.5" fill="#57606a">From 200k: the agent answers normally and offers the handoff once at the end.</text>
-  <text x="40" y="372" font-size="12.5" fill="#57606a">From 250k: no new big work; it writes the handoff first, with your prompt word for word as the next step.</text>
+  <text x="40" y="350" font-size="12.5" fill="#57606a">From 50 % of the window (max 200k tokens): the agent answers normally and offers the handoff once at the end.</text>
+  <text x="40" y="372" font-size="12.5" fill="#57606a">From 62.5 % (max 250k): no new big work; it writes the handoff first, with your prompt word for word as the next step.</text>
 </svg>

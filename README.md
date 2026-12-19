@@ -12,11 +12,11 @@ Works with **Claude Code** (plugin) and **Pi** (package). No model calls, no net
 
 | Context | What happens |
 |---|---|
-| below 200k tokens* | Nothing. |
-| 🟠 from 200k | The agent answers normally and offers the handoff **once**, at the end of its answer. |
-| 🔴 from 250k | The agent starts no new big work. It writes the handoff **first**, with your prompt word for word as the next step. Quick questions are still answered, and if you say "continue here", it does. |
+| below 50 % of the context window* | Nothing. |
+| 🟠 from 50 % (max 200k tokens) | The agent answers normally and offers the handoff **once**, at the end of its answer. |
+| 🔴 from 62.5 % (max 250k) | The agent starts no new big work. It writes the handoff **first**, with your prompt word for word as the next step. Quick questions are still answered, and if you say "continue here", it does. |
 
-\* For windows of 400k and more. Smaller windows get proportionally earlier limits, see [When does it trigger?](#when-does-it-trigger)
+\* With Claude Code's default 400k window that is 200k and 250k tokens. Larger windows stay at 200k / 250k, smaller ones trigger earlier, see [When does it trigger?](#when-does-it-trigger)
 
 ## What a handoff looks like
 

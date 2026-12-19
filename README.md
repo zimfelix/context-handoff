@@ -1,5 +1,9 @@
 # context-handoff
 
+<img src="docs/images/chat-example.png" width="720" alt="Real Claude Code chat at 231k of 400k tokens: the agent has written a handoff for a fresh chat (start, goal, the request word for word, state, decisions, next steps with done-when checks, stop point, transcript fallback), says it is in the clipboard, and Claude Code suggests /clear in the input line.">
+
+*A real handoff from this project's own chat at 231k tokens. Claude Code already suggests `/clear` in the input line; paste after it and the fresh chat continues.*
+
 Long chats make coding agents worse. **context-handoff** notices when a chat gets too long and has the agent write a loss-free handoff prompt for a fresh chat, copied to your clipboard. You only run `/clear` and paste.
 
 Works with **Claude Code** (plugin) and **Pi** (package). No model calls, no network, nothing leaves your machine.
@@ -42,6 +46,21 @@ Restart Pi; `pi list` shows the package, `/skill:handoff` the skill.
 ### Just the skill
 
 Want the handoff skill without the automatic guard? Copy or link `skills/handoff/` into `~/.claude/skills/` or `~/.pi/agent/skills/` and ask for "a handoff" when you like.
+
+## Claude Code vs Pi
+
+| | Claude Code | Pi |
+|---|---|---|
+| Guard | Hook before every prompt (`hooks/context_guard.py`) | Extension before every prompt (`extensions/context-guard.ts`) |
+| Context window | **Not told to hooks.** Taken from your auto-compact setting, otherwise 200k / 250k (see below). | **Reported by Pi for every model**, so the limits adapt automatically. |
+| Token count | Read from the transcript after the last answer | Pi's own context estimate |
+| Visible notice | One line when the level changes | A Pi notification when the level changes |
+| Continue | `/clear`, paste. The `/clear` in the input line is Claude Code's own guess at your next step, not guaranteed. | `/new`, paste |
+| Old chat | `claude --resume` | `/resume` |
+
+**Where Pi can do more:** extensions may fill the input line (`ctx.ui.setEditorText`) and start a fresh session themselves (`ctx.newSession`). A future `/handoff-new` command could open the new chat with the handoff already in the input, no clipboard needed. Claude Code hooks cannot do either; there the clipboard plus `/clear` is the limit. Not built yet.
+
+**Settings:** the same `HANDOFF_WARN_TOKENS` / `HANDOFF_ALERT_TOKENS` work in both. Only Claude Code needs the window configured for small-window models; Pi gets it for free.
 
 ## When does it trigger?
 

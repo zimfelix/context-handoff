@@ -11,11 +11,11 @@ Source/scope: author's request 2026-12-19: own public repo for guard + handoff s
 - A6: Live: in a real long chat Claude Code and Pi offer the handoff from 200k and write it from 250k.
 
 ## Check and work plan
-Next authorized action: show the author the local repo. Then, only after approval: license, `gh repo create` + push, then switch the author's setup (hook in `~/.claude/settings.json`, skill links) to this repo and remove the guard/skill from agent-cockpit and v6.
+Published 2026-12-19 (MIT). Author's setup switched the same day: Claude hook and `~/.claude/skills/handoff` point here, Pi uses the package (`pi install ~/Code/context-handoff`); guard removed from agent-cockpit, skill from v6. Remaining: A6 live in Pi and with this repo's hook in Claude Code.
 
 ## Evidence
 - A1, A3: `python3 -m unittest -v tests/test_context_guard.py` — 11 PASS (2026-12-19, uncommitted). Installed plugin copy against two real transcripts (443k, 313k): alert JSON, 0.04 s.
 - A2, A3: `npm test` — 7 PASS, `npm run typecheck` clean (2026-12-19); API checked against installed Pi 1.1.0 types.
-- A4: `claude plugin validate .` and marketplace manifest pass; install into an isolated `CLAUDE_CONFIG_DIR`: skill `handoff` + hook `UserPromptSubmit`. `pi install` into an isolated `PI_CODING_AGENT_DIR`; RPC `get_commands` lists `skill:handoff` from the package.
+- A4: install from GitHub (isolated, after dropping the lockfile): Claude plugin without warning, Pi package loads `skill:handoff`. `claude plugin validate .` and marketplace manifest pass; install into an isolated `CLAUDE_CONFIG_DIR`: skill `handoff` + hook `UserPromptSubmit`. `pi install` into an isolated `PI_CODING_AGENT_DIR`; RPC `get_commands` lists `skill:handoff` from the package.
 - A5: review of `skills/handoff/SKILL.md` (2026-12-19).
 - A6: Claude Code observed by the author before the split (agent-cockpit hook, same logic). Pi: open. Live run of this repo's copy: open.

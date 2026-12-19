@@ -1,10 +1,6 @@
 {
-  "warnTokens": 200000,
   "alertTokens": 250000,
-  "warnShareOfWindow": 0.5,
   "alertShareOfWindow": 0.625,
-  "warnText": "Context guard: this conversation already holds about {tokens}k tokens of context (warning threshold {warn}k). Answer the current prompt normally. At the end of your answer, unless the work is finished, recommend in one line that the user continues in a fresh chat and offer to write the handoff now (handoff skill). Mention it once, not in every answer. For the handoff: this chat's transcript is {transcript}",
   "alertText": "Context guard: this conversation holds about {tokens}k tokens of context, above the {alert}k limit from which answer quality drops. Unless the user already decided in this conversation to continue here, or the prompt is a quick question that needs no new work: do not start new substantial work. Write the handoff first with the handoff skill, put the current prompt word for word into it as the next step, and say in one line why. If the user decided to continue, do so without repeating this. For the handoff: this chat's transcript is {transcript}",
-  "warnNotice": "Context ~{tokens}k tokens: handoff recommended (offered at the end of the answer).",
   "alertNotice": "Context ~{tokens}k tokens: over {alert}k, the handoff is written before new work."
 }

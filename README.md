@@ -8,15 +8,14 @@ Long chats make coding agents worse. **context-handoff** notices when a chat get
 
 Works with **Claude Code** (plugin) and **Pi** (package). No model calls, no network, nothing leaves your machine.
 
-<img src="docs/images/how-it-works.svg" alt="Context bar: below 50 % of the context window nothing happens, from 50 % (max 200k tokens) the agent offers a handoff, from 62.5 % (max 250k) it writes the handoff first. Flow: you send a prompt, the context guard reads the token count, the agent gets a hidden instruction, the handoff skill writes the prompt, it is copied to the clipboard, you continue in a fresh chat.">
+<img src="docs/images/how-it-works.svg" alt="Context bar: below 62.5 % of the context window (max 250k tokens) nothing happens, from there the agent writes the handoff first. Flow: you send a prompt, the context guard reads the token count, the agent gets a hidden instruction, the handoff skill writes the prompt, it is copied to the clipboard, you continue in a fresh chat.">
 
 | Context | What happens |
 |---|---|
-| below 50 % of the context window* | Nothing. |
-| 🟠 from 50 % (max 200k tokens) | The agent answers normally and offers the handoff **once**, at the end of its answer. |
-| 🔴 from 62.5 % (max 250k) | The agent starts no new big work. It writes the handoff **first**, with your prompt word for word as the next step. Quick questions are still answered, and if you say "continue here", it does. |
+| below 62.5 % of the context window* | Nothing. |
+| 🔴 from 62.5 % (max 250k tokens) | The agent starts no new big work. It writes the handoff **first**, with your prompt word for word as the next step. Quick questions are still answered, and if you say "continue here", it does. |
 
-\* With Claude Code's default 400k window that is 200k and 250k tokens. Larger windows stay at 200k / 250k, smaller ones trigger earlier, see [When does it trigger?](#when-does-it-trigger)
+\* With Claude Code's default 400k window that is 250k tokens. Larger windows stay at 250k, smaller ones trigger earlier, see [When does it trigger?](#when-does-it-trigger)
 
 ## What a handoff looks like
 
@@ -52,39 +51,39 @@ Want the handoff skill without the automatic guard? Copy or link `skills/handoff
 | | Claude Code | Pi |
 |---|---|---|
 | Guard | Hook before every prompt (`hooks/context_guard.py`) | Extension before every prompt (`extensions/context-guard.ts`) |
-| Context window | **Not told to hooks.** Taken from your auto-compact setting, otherwise 200k / 250k (see below). | **Reported by Pi for every model**, so the limits adapt automatically. |
+| Context window | **Not told to hooks.** Taken from your auto-compact setting, otherwise 250k (see below). | **Reported by Pi for every model**, so the limits adapt automatically. |
 | Token count | Read from the transcript after the last answer | Pi's own context estimate |
-| Visible notice | One line when the level changes | A Pi notification when the level changes |
+| Visible notice | One line when the limit is crossed | A Pi notification when the limit is crossed |
 | Continue | `/clear`, paste. The `/clear` in the input line is Claude Code's own guess at your next step, not guaranteed. | `/new`, paste |
 | Old chat | `claude --resume` | `/resume` |
 
 **Where Pi can do more:** extensions may fill the input line (`ctx.ui.setEditorText`) and start a fresh session themselves (`ctx.newSession`). A future `/handoff-new` command could open the new chat with the handoff already in the input, no clipboard needed. Claude Code hooks cannot do either; there the clipboard plus `/clear` is the limit. Not built yet.
 
-**Settings:** the same `HANDOFF_WARN_TOKENS` / `HANDOFF_ALERT_TOKENS` work in both. Only Claude Code needs the window configured for small-window models; Pi gets it for free.
+**Settings:** the same `HANDOFF_ALERT_TOKENS` works in both. Only Claude Code needs the window configured for small-window models; Pi gets it for free.
 
 ## When does it trigger?
 
 The guard counts the tokens in the context after the agent's last answer (input + cache + output, the same number the agent pays for on the next turn). It never reads the conversation text.
 
-**The limits follow the context window.** By default they are **50 %** and **62.5 %** of the window, capped at **200k** and **250k**: long chats degrade before the window is full, so a 1M model does not wait until 500k.
+**The limit follows the context window.** By default it is **62.5 %** of the window, capped at **250k**: long chats degrade before the window is full, so a 1M model does not wait until 625k. There is no earlier offer stage: below the limit the guard stays silent.
 
-| Window | Offer from | Handoff first from |
-|---|---|---|
-| 64k | 32k | 40k |
-| 128k | 64k | 80k |
-| 200k | 100k | 125k |
-| 272k | 136k | 170k |
-| 400k (Claude Code's default auto-compact window) | 200k | 250k |
-| 1M | 200k | 250k |
+| Window | Handoff first from |
+|---|---|
+| 64k | 40k |
+| 128k | 80k |
+| 200k | 125k |
+| 272k | 170k |
+| 400k (Claude Code's default auto-compact window) | 250k |
+| 1M | 250k |
 
 How the window is found:
 
 | Agent | Source |
 |---|---|
 | **Pi** | Pi reports the model's window to extensions: automatic for every model. |
-| **Claude Code** | Hooks are not told the window. The guard uses the auto-compact window you configured: `HANDOFF_CONTEXT_WINDOW`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, or `"autoCompactWindow"` in the project's or your `~/.claude/settings.json`. Nothing set → 200k / 250k, which fits the default 400k window. **On a model with a smaller window, set one of them**, e.g. `"autoCompactWindow": 200000`. |
+| **Claude Code** | Hooks are not told the window. The guard uses the auto-compact window you configured: `HANDOFF_CONTEXT_WINDOW`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, or `"autoCompactWindow"` in the project's or your `~/.claude/settings.json`. Nothing set → 250k, which fits the default 400k window. **On a model with a smaller window, set one of them**, e.g. `"autoCompactWindow": 200000`. |
 
-Fixed limits instead: `HANDOFF_WARN_TOKENS` and `HANDOFF_ALERT_TOKENS` (token counts) replace 200k / 250k; the window rule still lowers them for small windows. Set environment variables in your shell profile or, for Claude Code, under `"env"` in `~/.claude/settings.json`. All defaults live in `guard.json`.
+Fixed limit instead: `HANDOFF_ALERT_TOKENS` (token count) replaces 250k; the window rule still lowers it for small windows. Set environment variables in your shell profile or, for Claude Code, under `"env"` in `~/.claude/settings.json`. All defaults live in `guard.json`.
 
 ## How it works
 
@@ -93,8 +92,8 @@ your prompt
   → guard  (Claude Code: hooks/context_guard.py, UserPromptSubmit hook
             Pi: extensions/context-guard.ts, before_agent_start)
       reads the token count of the last answer, nothing else
-      below 50 % of the window (max 200k) → silent · above → offer once
-      above 62.5 % (max 250k) → handoff first, every prompt
+      below 62.5 % of the window (max 250k) → silent
+      above → handoff first, every prompt
   → hidden instruction to the agent, with the path of this chat's transcript
   → skills/handoff/SKILL.md writes the prompt, copies it (pbcopy / wl-copy / xclip / clip)
 ```

@@ -3,38 +3,29 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 
 /**
  * Pi counterpart of hooks/context_guard.py: before every prompt it checks the context size and,
- * from the warning threshold on, asks the model to offer a handoff; from the alert threshold on,
- * to write it before new substantial work. Same thresholds and texts (guard.json). No model call,
+ * from the limit on, asks the model to write a handoff before new substantial work. Same limit
+ * and texts (guard.json). No model call,
  * no network; any error stays silent so the prompt always goes through.
  */
 
 export interface GuardConfig {
-  warnTokens: number;
   alertTokens: number;
-  warnShareOfWindow: number;
   alertShareOfWindow: number;
-  warnText: string;
   alertText: string;
-  warnNotice: string;
   alertNotice: string;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): GuardConfig {
   const config = JSON.parse(readFileSync(new URL("../guard.json", import.meta.url), "utf8")) as GuardConfig;
-  for (const [key, name] of [["warnTokens", "HANDOFF_WARN_TOKENS"], ["alertTokens", "HANDOFF_ALERT_TOKENS"]] as const) {
-    const value = env[name] ?? "";
-    if (/^\d+$/.test(value) && Number(value) > 0) config[key] = Number(value);
-  }
+  const value = env.HANDOFF_ALERT_TOKENS ?? "";
+  if (/^\d+$/.test(value) && Number(value) > 0) config.alertTokens = Number(value);
   return config;
 }
 
-/** Absolute thresholds, lowered for models whose context window is too small to ever reach them. */
-export function thresholds(config: GuardConfig, contextWindow?: number): { warn: number; alert: number } {
+/** Absolute limit, lowered for models whose context window is too small to ever reach it. */
+export function limit(config: GuardConfig, contextWindow?: number): number {
   const window = contextWindow && contextWindow > 0 ? contextWindow : Infinity;
-  return {
-    warn: Math.min(config.warnTokens, Math.round(window * config.warnShareOfWindow)),
-    alert: Math.min(config.alertTokens, Math.round(window * config.alertShareOfWindow)),
-  };
+  return Math.min(config.alertTokens, Math.round(window * config.alertShareOfWindow));
 }
 
 function fill(template: string, values: Record<string, string | number>): string {
@@ -42,7 +33,7 @@ function fill(template: string, values: Record<string, string | number>): string
 }
 
 export function registerContextGuard(pi: Pick<ExtensionAPI, "on">, config: GuardConfig = loadConfig()): void {
-  let previous = 0; // level of the last prompt in this session: 0 none, 1 warn, 2 alert
+  let previous = 0; // level of the last prompt in this session: 0 below, 1 above the limit
 
   pi.on("session_start", () => {
     previous = 0;
@@ -55,24 +46,23 @@ export function registerContextGuard(pi: Pick<ExtensionAPI, "on">, config: Guard
         previous = 0; // unknown right after a compaction: start over
         return;
       }
-      const { warn, alert } = thresholds(config, usage.contextWindow);
-      const level = usage.tokens >= alert ? 2 : usage.tokens >= warn ? 1 : 0;
+      const alert = limit(config, usage.contextWindow);
+      const level = usage.tokens >= alert ? 1 : 0;
       const before = previous;
       previous = level;
-      if (level === 0 || (level === 1 && before >= 1)) return; // warning once, alert every prompt
+      if (level === 0) return;
       const values = {
         tokens: Math.round(usage.tokens / 1000),
-        warn: Math.floor(warn / 1000),
         alert: Math.floor(alert / 1000),
         transcript: ctx.sessionManager.getSessionFile() ?? "not saved (in-memory session)",
       };
       if (level !== before && ctx.hasUI) {
-        ctx.ui.notify(fill(level === 2 ? config.alertNotice : config.warnNotice, values), "warning");
+        ctx.ui.notify(fill(config.alertNotice, values), "warning");
       }
       return {
         message: {
           customType: "context-guard",
-          content: fill(level === 2 ? config.alertText : config.warnText, values),
+          content: fill(config.alertText, values),
           display: false,
         },
       };

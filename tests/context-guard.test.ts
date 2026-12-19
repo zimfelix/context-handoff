@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { loadConfig, registerContextGuard, thresholds } from "../extensions/context-guard.js";
+import { limit, loadConfig, registerContextGuard } from "../extensions/context-guard.js";
 
 type Handler = (event: unknown, ctx: ExtensionContext) => unknown;
 type Injected = { message: { customType: string; content: string; display: boolean } } | undefined;
@@ -35,20 +35,18 @@ function setup(env: NodeJS.ProcessEnv = {}) {
   };
 }
 
-test("below the warning threshold nothing is injected", () => {
+test("below the limit nothing is injected, there is no earlier offer", () => {
   const guard = setup();
   assert.equal(guard.prompt(150_000), undefined);
+  assert.equal(guard.prompt(240_000), undefined);
   assert.deepEqual(guard.notices, []);
 });
 
-test("warning is injected once, hidden, with the session file, plus one notice", () => {
-  const guard = setup();
-  const first = guard.prompt(210_000);
+test("alert is hidden and carries tokens and the session file", () => {
+  const first = setup().prompt(260_000);
   assert.equal(first?.message.display, false);
-  assert.match(first!.message.content, /210k tokens/);
+  assert.match(first!.message.content, /260k tokens/);
   assert.match(first!.message.content, /\/sessions\/chat\.jsonl/);
-  assert.equal(guard.prompt(220_000), undefined);
-  assert.equal(guard.notices.length, 1);
 });
 
 test("alert is injected on every prompt, notice only on the level change", () => {
@@ -58,26 +56,27 @@ test("alert is injected on every prompt, notice only on the level change", () =>
   assert.equal(guard.notices.length, 1);
 });
 
-test("unknown usage after a compaction and a new session both reset the warning", () => {
+test("unknown usage after a compaction and a new session both reset the notice", () => {
   const guard = setup();
-  guard.prompt(210_000);
+  guard.prompt(260_000);
   assert.equal(guard.prompt(null), undefined);
-  assert.ok(guard.prompt(205_000));
+  assert.ok(guard.prompt(255_000));
   guard.newSession();
-  assert.ok(guard.prompt(205_000));
+  assert.ok(guard.prompt(255_000));
+  assert.equal(guard.notices.length, 3);
 });
 
-test("small context windows lower the thresholds, large ones keep them", () => {
+test("small context windows lower the limit, large ones keep it", () => {
   const config = loadConfig({});
-  assert.deepEqual(thresholds(config, 200_000), { warn: 100_000, alert: 125_000 });
-  assert.deepEqual(thresholds(config, 1_000_000), { warn: 200_000, alert: 250_000 });
-  assert.deepEqual(thresholds(config, undefined), { warn: 200_000, alert: 250_000 });
-  assert.match(setup().prompt(110_000, 200_000)!.message.content, /warning threshold 100k/);
+  assert.equal(limit(config, 200_000), 125_000);
+  assert.equal(limit(config, 1_000_000), 250_000);
+  assert.equal(limit(config, undefined), 250_000);
+  assert.match(setup().prompt(130_000, 200_000)!.message.content, /above the 125k limit/);
 });
 
-test("environment overrides the thresholds and ignores junk", () => {
-  const config = loadConfig({ HANDOFF_WARN_TOKENS: "50000", HANDOFF_ALERT_TOKENS: "-1" });
-  assert.deepEqual([config.warnTokens, config.alertTokens], [50_000, 250_000]);
+test("environment overrides the limit and ignores junk", () => {
+  assert.equal(loadConfig({ HANDOFF_ALERT_TOKENS: "50000" }).alertTokens, 50_000);
+  assert.equal(loadConfig({ HANDOFF_ALERT_TOKENS: "-1" }).alertTokens, 250_000);
 });
 
 test("a failing context never blocks the prompt", () => {

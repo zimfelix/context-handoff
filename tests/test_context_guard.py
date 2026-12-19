@@ -41,21 +41,20 @@ class ContextGuardTests(unittest.TestCase):
         data = {"session_id": session, "transcript_path": str(self.transcript)}
         return guard.decide(data, state_dir=self.dir / "state")
 
-    def test_small_context_says_nothing(self):
+    def test_below_the_limit_says_nothing_and_offers_nothing(self):
         self.add(answer(150_000), TOOL_RESULT)
         self.assertIsNone(self.prompt())
+        self.add(answer(240_000))
+        self.assertIsNone(self.prompt())  # no earlier offer stage
 
-    def test_warning_once_with_visible_line_and_transcript_path(self):
-        self.add(answer(210_000))
+    def test_alert_carries_tokens_and_transcript_path(self):
+        self.add(answer(260_000))
         first = self.prompt()
         context = first["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(first["hookSpecificOutput"]["hookEventName"], "UserPromptSubmit")
-        self.assertIn("210k", context)
-        self.assertIn("handoff", context)
+        self.assertIn("260k", context)
         self.assertIn(str(self.transcript), context)
-        self.assertIn("210k", first["systemMessage"])
-        self.add(answer(220_000))
-        self.assertIsNone(self.prompt())  # not again at the same level
+        self.assertIn("260k", first["systemMessage"])
 
     def test_alert_on_every_prompt_but_visible_line_only_once(self):
         self.add(answer(260_000))
@@ -65,13 +64,13 @@ class ContextGuardTests(unittest.TestCase):
         self.assertIn("Write the handoff first", second["hookSpecificOutput"]["additionalContext"])
         self.assertNotIn("systemMessage", second)
 
-    def test_compaction_resets_so_the_warning_returns_later(self):
+    def test_compaction_resets_so_the_notice_returns_later(self):
         self.add(answer(260_000))
         self.prompt()
         self.add(COMPACT)
         self.assertIsNone(self.prompt())
-        self.add(answer(205_000))
-        self.assertIn("handoff", self.prompt()["hookSpecificOutput"]["additionalContext"])
+        self.add(answer(255_000))
+        self.assertIn("systemMessage", self.prompt())
 
     def test_subagent_answers_do_not_count(self):
         self.add(answer(100_000), answer(300_000, sidechain=True))
@@ -82,9 +81,9 @@ class ContextGuardTests(unittest.TestCase):
         self.assertEqual(guard.context_tokens(self.transcript, tail=5000), 210_402)
 
     def test_sessions_are_tracked_separately(self):
-        self.add(answer(210_000))
-        self.assertIsNotNone(self.prompt("a"))
-        self.assertIsNotNone(self.prompt("b"))
+        self.add(answer(260_000))
+        self.assertIn("systemMessage", self.prompt("a"))
+        self.assertIn("systemMessage", self.prompt("b"))
 
     def test_hook_process_prints_json_or_nothing_and_never_fails(self):
         self.add(answer(260_000))
@@ -103,13 +102,13 @@ class ContextGuardTests(unittest.TestCase):
         self.add(answer(260_000))
         self.assertIn("word for word", self.prompt()["hookSpecificOutput"]["additionalContext"])
 
-    def test_environment_overrides_thresholds_and_ignores_junk(self):
-        config = guard.load_config(env={"HANDOFF_WARN_TOKENS": "50000", "HANDOFF_ALERT_TOKENS": "abc"})
-        self.assertEqual((config["warnTokens"], config["alertTokens"]), (50_000, 250_000))
+    def test_environment_overrides_the_limit_and_ignores_junk(self):
+        self.assertEqual(guard.load_config(env={"HANDOFF_ALERT_TOKENS": "abc"})["alertTokens"], 250_000)
+        config = guard.load_config(env={"HANDOFF_ALERT_TOKENS": "50000"})
         self.add(answer(60_000))
         data = {"session_id": "e", "transcript_path": str(self.transcript)}
         result = guard.decide(data, state_dir=self.dir / "state", config=config)
-        self.assertIn("warning threshold 50k", result["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("above the 50k limit", result["hookSpecificOutput"]["additionalContext"])
 
     def test_window_comes_from_env_then_project_then_user_settings(self):
         home, project = self.dir / "home", self.dir / "project"
@@ -127,12 +126,12 @@ class ContextGuardTests(unittest.TestCase):
         (project / ".claude" / "settings.local.json").write_text("{ broken")
         self.assertEqual(guard.context_window(str(project), env={}, home=home), 64_000)
 
-    def test_small_window_lowers_thresholds_large_window_keeps_them(self):
+    def test_small_window_lowers_the_limit_large_window_keeps_it(self):
         config = guard.load_config(env={})
-        self.assertEqual(guard.thresholds(config, 64_000), (32_000, 40_000))
-        self.assertEqual(guard.thresholds(config, 200_000), (100_000, 125_000))
-        self.assertEqual(guard.thresholds(config, 1_000_000), (200_000, 250_000))
-        self.assertEqual(guard.thresholds(config, None), (200_000, 250_000))
+        self.assertEqual(guard.limit(config, 64_000), 40_000)
+        self.assertEqual(guard.limit(config, 200_000), 125_000)
+        self.assertEqual(guard.limit(config, 1_000_000), 250_000)
+        self.assertEqual(guard.limit(config, None), 250_000)
 
     def test_configured_window_triggers_the_alert_earlier(self):
         self.add(answer(45_000))

@@ -1,5 +1,5 @@
 {
-  "description": "Context guard: offers a handoff from 50 % of the context window (max 200k tokens), writes it from 62.5 % (max 250k)",
+  "description": "Context guard: writes a handoff from 62.5 % of the context window (max 250k tokens)",
   "hooks": {
     "UserPromptSubmit": [
       {

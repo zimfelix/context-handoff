@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "context-handoff",
+  "description": "Continue long Claude Code chats in a fresh one without losing anything",
+  "owner": { "name": "Felix Zimmermann", "url": "https://github.com/zimfelix" },
+  "plugins": [
+    {
+      "name": "context-handoff",
+      "description": "Context guard + handoff skill for long chats",
+      "source": "./",
+      "version": "1.0.0",
+      "category": "productivity",
+      "tags": ["handoff", "context"]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# Developer-only files: kept in the repository, left out of GitHub ZIP/release archives.
+AGENTS.md export-ignore
+harness/PROJECT.md export-ignore
+harness/learnings.md export-ignore
+harness/docs/ export-ignore
+harness/specs/ export-ignore
+harness/ideas/ export-ignore
+.gitattributes export-ignore

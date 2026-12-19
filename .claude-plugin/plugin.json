@@ -1,0 +1,19 @@
+{
+  "name": "context-handoff",
+  "version": "1.0.0",
+  "description": "Context guard + handoff skill: from 200k context tokens Claude offers a handoff, from 250k it writes a loss-free continuation prompt for a fresh chat and copies it to the clipboard.",
+  "author": {
+    "name": "Felix Zimmermann",
+    "url": "https://github.com/zimfelix"
+  },
+  "homepage": "https://github.com/zimfelix/context-handoff",
+  "repository": "https://github.com/zimfelix/context-handoff",
+  "keywords": [
+    "handoff",
+    "context",
+    "long-chat",
+    "skill",
+    "hook"
+  ],
+  "license": "MIT"
+}

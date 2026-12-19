@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" font-family="'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+  <rect width="880" height="620" rx="12" fill="#1e1f26"/>
+  <rect width="880" height="34" rx="12" fill="#2b2d36"/>
+  <rect y="22" width="880" height="12" fill="#2b2d36"/>
+  <circle cx="22" cy="17" r="6" fill="#ff5f57"/><circle cx="42" cy="17" r="6" fill="#febc2e"/><circle cx="62" cy="17" r="6" fill="#28c840"/>
+  <text x="440" y="22" fill="#9aa0ad" text-anchor="middle" font-size="12">~/code/shop-api — claude</text>
+
+  <text x="24" y="66" fill="#9aa0ad">&gt; <tspan fill="#e6e6e6">Add rate limiting to the login route, same style as the signup limiter.</tspan></text>
+  <text x="24" y="92" fill="#f0a35e">&#160;&#160;⎿ Context ~263k tokens: over 250k, the handoff is written before new work.</text>
+
+  <text x="24" y="126" fill="#e6e6e6">⏺ The chat is past 250k tokens, so I'm writing the handoff first; your request</text>
+  <text x="24" y="144" fill="#e6e6e6">&#160;&#160;is its first step.</text>
+
+  <rect x="24" y="160" width="832" height="372" rx="6" fill="#262833" stroke="#3a3d4a"/>
+  <g fill="#d7dae0">
+    <text x="40" y="184"><tspan fill="#7fc8a9">Start:</tspan> ~/code/shop-api. Read AGENTS.md, then src/middleware/rate-limit.ts.</text>
+    <text x="40" y="204"><tspan fill="#7fc8a9">Goal:</tspan> rate limiting for all auth routes.</text>
+    <text x="40" y="224"><tspan fill="#7fc8a9">Request:</tspan> "Add rate limiting to the login route, same style as the</text>
+    <text x="40" y="242">&#160;&#160;signup limiter."</text>
+    <text x="40" y="264"><tspan fill="#7fc8a9">State:</tspan> signup limiter done and committed (a41c9e2); login untouched.</text>
+    <text x="40" y="286"><tspan fill="#7fc8a9">Decisions:</tspan></text>
+    <text x="40" y="304">- In-memory store, no Redis: single instance, user said "no new services".</text>
+    <text x="40" y="322">- Limit 5 attempts / 15 min per IP + email: agreed for signup.</text>
+    <text x="40" y="344"><tspan fill="#7fc8a9">Dead ends:</tspan> express-rate-limit v7 breaks the test clock; we wrap our own.</text>
+    <text x="40" y="366"><tspan fill="#7fc8a9">Next steps:</tspan></text>
+    <text x="40" y="384">1. Apply createLimiter() to POST /login in src/routes/auth.ts.</text>
+    <text x="40" y="402">&#160;&#160;&#160;<tspan fill="#f0a35e">done when:</tspan> npm test -- auth passes, 6th login attempt gets 429.</text>
+    <text x="40" y="420">2. Add the 429 case to docs/api.md next to signup.</text>
+    <text x="40" y="438">&#160;&#160;&#160;<tspan fill="#f0a35e">done when:</tspan> both routes list the same limit and header.</text>
+    <text x="40" y="460"><tspan fill="#7fc8a9">Open / stop:</tspan> show the diff before committing.</text>
+    <text x="40" y="482"><tspan fill="#7fc8a9">Fallback:</tspan> ~/.claude/projects/-Users-me-code-shop-api/3f2c….jsonl</text>
+    <text x="40" y="500">&#160;&#160;Only if something above is unclear: grep it for the keyword; never read it</text>
+    <text x="40" y="518">&#160;&#160;whole.</text>
+  </g>
+
+  <text x="24" y="560" fill="#7fc8a9">&#160;&#160;✓ Copied to the clipboard.</text>
+  <text x="24" y="580" fill="#e6e6e6">&#160;&#160;Continue: /clear, then paste. The old chat stays reachable with claude --resume.</text>
+  <text x="24" y="604" fill="#9aa0ad">&#160;&#160;Example, not a real project.</text>
+</svg>

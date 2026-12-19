@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="400" viewBox="0 0 880 400" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="880" height="400" rx="14" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="879" height="399" rx="14" fill="none" stroke="#d0d7de"/>
+
+  <!-- context bar -->
+  <text x="40" y="44" font-size="15" font-weight="600" fill="#1f2328">Context of the current chat</text>
+  <rect x="40" y="60" width="400" height="34" rx="6" fill="#eef1f4"/>
+  <rect x="440" y="60" width="100" height="34" fill="#fde7c8"/>
+  <path d="M540 60 h294 a6 6 0 0 1 6 6 v22 a6 6 0 0 1 -6 6 h-294 z" fill="#f9d0cc"/>
+  <text x="240" y="82" font-size="13" fill="#57606a" text-anchor="middle">below 200k: nothing happens</text>
+  <text x="490" y="82" font-size="13" fill="#9a5b00" text-anchor="middle" font-weight="600">offer</text>
+  <text x="690" y="82" font-size="13" fill="#b42318" text-anchor="middle" font-weight="600">handoff first</text>
+  <text x="440" y="114" font-size="12" fill="#57606a" text-anchor="middle">200k</text>
+  <text x="540" y="114" font-size="12" fill="#57606a" text-anchor="middle">250k</text>
+  <line x1="440" y1="56" x2="440" y2="100" stroke="#9a5b00" stroke-width="1.5"/>
+  <line x1="540" y1="56" x2="540" y2="100" stroke="#b42318" stroke-width="1.5"/>
+
+  <!-- flow -->
+  <g font-size="13" fill="#1f2328">
+    <rect x="40" y="150" width="150" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="115" y="180" text-anchor="middle" font-weight="600">You send</text>
+    <text x="115" y="200" text-anchor="middle" fill="#57606a">a prompt</text>
+
+    <rect x="240" y="150" width="190" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="335" y="175" text-anchor="middle" font-weight="600">Context guard</text>
+    <text x="335" y="194" text-anchor="middle" fill="#57606a">reads only the token</text>
+    <text x="335" y="210" text-anchor="middle" fill="#57606a">count, no model call</text>
+
+    <rect x="480" y="150" width="170" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="565" y="175" text-anchor="middle" font-weight="600">Agent gets a</text>
+    <text x="565" y="194" text-anchor="middle" fill="#57606a">hidden instruction</text>
+    <text x="565" y="210" text-anchor="middle" fill="#57606a">+ transcript path</text>
+
+    <rect x="700" y="150" width="140" height="70" rx="10" fill="#eaf5ec" stroke="#8cc89a"/>
+    <text x="770" y="180" text-anchor="middle" font-weight="600">handoff skill</text>
+    <text x="770" y="200" text-anchor="middle" fill="#57606a">writes the prompt</text>
+  </g>
+  <g stroke="#8c959f" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M190 185 H232"/>
+    <path d="M430 185 H472"/>
+    <path d="M650 185 H692"/>
+    <path d="M770 220 V262 H646"/>
+    <path d="M460 277 H408"/>
+  </g>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8c959f"/>
+    </marker>
+  </defs>
+
+  <g font-size="13" fill="#1f2328">
+    <rect x="460" y="246" width="186" height="62" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="553" y="272" text-anchor="middle" font-weight="600">Copied to clipboard</text>
+    <text x="553" y="292" text-anchor="middle" fill="#57606a">pbcopy · wl-copy · clip</text>
+
+    <rect x="150" y="246" width="250" height="62" rx="10" fill="#eaf5ec" stroke="#8cc89a"/>
+    <text x="275" y="272" text-anchor="middle" font-weight="600">Fresh chat</text>
+    <text x="275" y="292" text-anchor="middle" fill="#57606a">/clear (Claude) · /new (Pi), paste</text>
+  </g>
+
+  <text x="40" y="350" font-size="12.5" fill="#57606a">From 200k: the agent answers normally and offers the handoff once at the end.</text>
+  <text x="40" y="372" font-size="12.5" fill="#57606a">From 250k: no new big work; it writes the handoff first, with your prompt word for word as the next step.</text>
+</svg>

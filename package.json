@@ -1,0 +1,42 @@
+{
+  "name": "context-handoff",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Context guard + handoff skill: continue long coding-agent chats in a fresh one without losing anything. Claude Code plugin and Pi package.",
+  "keywords": [
+    "pi-package"
+  ],
+  "files": [
+    "extensions/",
+    "skills/",
+    "guard.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "0.87.1",
+    "@types/node": "^22.19.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/context-guard.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "license": "MIT"
+}

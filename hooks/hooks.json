@@ -1,0 +1,16 @@
+{
+  "description": "Context guard: offers a handoff from 200k context tokens, writes it from 250k",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/context_guard.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
